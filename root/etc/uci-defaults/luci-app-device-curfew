@@ -1,7 +1,7 @@
 #!/bin/sh
 
 # Register fw4 script include: restores the blacklist after every firewall reload
-if [ "x$(uci -q get firewall.device_curfew)" != "xinclude" ]; then
+if [ "$(uci -q get firewall.device_curfew)" != "include" ]; then
 	uci -q batch <<-EOF
 		set firewall.device_curfew=include
 		set firewall.device_curfew.type='script'
@@ -18,7 +18,7 @@ for r in $(uci -q -X show device_curfew | sed -n 's/^device_curfew\.\([^.=]*\)=r
 	[ -n "$ref" ] || continue
 	echo "$ref" | grep -qE '^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$' && continue
 	mac=$(uci -q get "device_curfew.$ref.mac")
-	[ -n "$mac" ] && uci -q set "device_curfew.$r.client=$(echo "$mac" | tr 'A-Z' 'a-z')"
+	[ -n "$mac" ] && uci -q set "device_curfew.$r.client=$(echo "$mac" | tr '[:upper:]' '[:lower:]')"
 done
 uci -q commit device_curfew
 
