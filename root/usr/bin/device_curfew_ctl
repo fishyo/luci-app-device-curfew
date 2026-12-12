@@ -16,7 +16,7 @@ log() {
 }
 
 to_lower() {
-	echo "$1" | tr 'A-Z' 'a-z'
+	echo "$1" | tr '[:upper:]' '[:lower:]'
 }
 
 # Print $1 if it is a non-negative integer, otherwise 0
@@ -69,7 +69,7 @@ ensure_nft_set() {
 current_blacklist() {
 	nft list set $NFT_TABLE $NFT_SET 2>/dev/null \
 		| grep -oE '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}' \
-		| tr 'A-Z' 'a-z' | sort -u
+		| tr '[:upper:]' '[:lower:]' | sort -u
 }
 
 in_set() {
@@ -196,12 +196,16 @@ do_sync() {
 		return 0
 	fi
 
-	local now h m
-	set -- $(date '+%s %u %H %M')
-	now=$1
-	CUR_DOW=$2
-	h=${3#0}
-	m=${4#0}
+	local now h m ts
+	ts=$(date '+%s %u %H %M')
+	now=${ts%% *}
+	ts=${ts#* }
+	CUR_DOW=${ts%% *}
+	ts=${ts#* }
+	h=${ts%% *}
+	m=${ts#* }
+	h=${h#0}
+	m=${m#0}
 	CUR_MINS=$(( ${h:-0} * 60 + ${m:-0} ))
 	PREV_DOW=$(( CUR_DOW - 1 ))
 	[ "$PREV_DOW" -eq 0 ] && PREV_DOW=7
