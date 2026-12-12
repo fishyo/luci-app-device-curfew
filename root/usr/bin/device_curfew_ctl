@@ -389,21 +389,23 @@ usage() {
 	exit 1
 }
 
-case "$1" in
-	block|unblock|temp_pass|clear_temp_pass|sync|status|update_cron)
-		acquire_lock
-		;;
-	*)
-		usage
-		;;
-esac
+if [ -z "${DEVICE_CURFEW_CTL_LIB_ONLY:-}" ]; then
+	case "$1" in
+		block|unblock|temp_pass|clear_temp_pass|sync|status|update_cron)
+			acquire_lock
+			;;
+		*)
+			usage
+			;;
+	esac
 
-case "$1" in
-	block)           do_block "$2" || exit 1 ;;
-	unblock)         do_unblock "$2" || exit 1 ;;
-	temp_pass)       do_temp_pass "$2" "$3" ;;
-	clear_temp_pass) do_clear_temp_pass "$2" ;;
-	sync)            do_sync ;;
-	status)          do_status ;;
-	update_cron)     do_update_cron ;;
-esac
+	case "$1" in
+		block)           do_block "$2" || exit 1 ;;
+		unblock)         do_unblock "$2" || exit 1 ;;
+		temp_pass)       do_temp_pass "$2" "$3" ;;
+		clear_temp_pass) do_clear_temp_pass "$2" ;;
+		sync)            do_sync ;;
+		status)          do_status ;;
+		update_cron)     do_update_cron ;;
+	esac
+fi
