@@ -46,7 +46,7 @@ assert_fail() {
 # Source device_curfew_ctl in library mode for pure function tests
 # shellcheck disable=SC2034
 DEVICE_CURFEW_CTL_LIB_ONLY=1
-# shellcheck disable=SC1091
+# shellcheck disable=SC1090
 . "$CTL_SCRIPT"
 
 # 1. to_lower & to_int
