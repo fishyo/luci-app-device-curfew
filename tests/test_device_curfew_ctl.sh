@@ -44,8 +44,9 @@ assert_fail() {
 }
 
 # Source device_curfew_ctl in library mode for pure function tests
+# shellcheck disable=SC2034
 DEVICE_CURFEW_CTL_LIB_ONLY=1
-# shellcheck source=../root/usr/bin/device_curfew_ctl
+# shellcheck disable=SC1091
 . "$CTL_SCRIPT"
 
 # 1. to_lower & to_int
@@ -101,7 +102,7 @@ uci() {
 }
 
 # Same-day: Wed (3) 15:00 -> active; 18:00 -> inactive (end exclusive)
-CUR_DOW=3; PREV_DOW=2; CUR_MINS=900
+export CUR_DOW=3 PREV_DOW=2 CUR_MINS=900
 assert_ok "same-day rule active at 15:00" rule_active_now "rule_day"
 CUR_MINS=1080
 assert_fail "same-day rule inactive at 18:00" rule_active_now "rule_day"
