@@ -25,7 +25,7 @@ function runCtl(args) {
 			throw new Error((res && (res.stderr || res.stdout)) || _('未知错误'));
 		location.reload();
 	}).catch(function(err) {
-		ui.addNotification(null, E('p', _('操作失败�?) + (err.message || err)), 'danger');
+		ui.addNotification(null, E('p', _('操作失败：') + (err.message || err)), 'danger');
 	});
 }
 
@@ -33,7 +33,7 @@ function validateTime(section_id, value) {
 	if (!value)
 		return _('时间不能为空');
 	if (!TIME_RE.test(value))
-		return _('需�?HH:MM 格式的时�?);
+		return _('需要 HH:MM 格式的时间');
 	return true;
 }
 
@@ -146,17 +146,17 @@ return view.extend({
 		var m, s, o;
 
 		m = new form.Map('device_curfew', _('设备定时控制'),
-			_('按时间段阻断指定设备的网络访问。阻断期间仍允许 DHCP �?IPv6 邻居发现报文，设备保持局域网连接�?));
+			_('按时间段阻断指定设备的网络访问。阻断期间仍允许 DHCP 和 IPv6 邻居发现报文，设备保持局域网连接。'));
 
 		// --- Section 1: Global Setting ---
 		s = m.section(form.NamedSection, 'global', 'global', _('全局设置'));
-		o = s.option(form.Flag, 'enabled', _('启用'), _('关闭后清空阻断列表，所有设备恢复联网�?));
+		o = s.option(form.Flag, 'enabled', _('启用'), _('关闭后清空阻断列表，所有设备恢复联网。'));
 		o.default = '1';
 		o.rmempty = false;
 
 		// --- Section 2: Managed clients ---
 		s = m.section(form.GridSection, 'client', _('受控设备'),
-			_('临时放行在到期后自动恢复按定时规则管控�?));
+			_('临时放行在到期后自动恢复按定时规则管控。'));
 		s.addremove = true;
 		s.anonymous = true;
 
@@ -167,7 +167,7 @@ return view.extend({
 		o = s.option(form.Value, 'mac', _('MAC 地址'));
 		o.rmempty = false;
 		sortedMacs.forEach(function(kmac) {
-			o.value(kmac, deviceLabel(kmac, _('未命�?)));
+			o.value(kmac, deviceLabel(kmac, _('未命名')));
 		});
 		var currentClients = uci.sections('device_curfew', 'client');
 		currentClients.forEach(function(cs) {
@@ -179,12 +179,12 @@ return view.extend({
 			if (!value)
 				return _('MAC 地址不能为空');
 			if (!MAC_RE.test(value))
-				return _('MAC 地址格式无效（例�?00:11:22:33:44:55�?);
+				return _('MAC 地址格式无效（例如 00:11:22:33:44:55）');
 			var lower = value.toLowerCase();
 			var dup = uci.sections('device_curfew', 'client').some(function(cs) {
 				return cs['.name'] !== section_id && (cs.mac || '').toLowerCase() === lower;
 			});
-			return dup ? _('�?MAC 地址已存�?) : true;
+			return dup ? _('该 MAC 地址已存在') : true;
 		};
 		o.write = function(section_id, value) {
 			var newMac = value.toLowerCase();
@@ -200,17 +200,17 @@ return view.extend({
 		};
 
 		// Current access state reported by device_curfew_ctl status
-		o = s.option(form.DummyValue, '_status', _('当前状�?));
+		o = s.option(form.DummyValue, '_status', _('当前状态'));
 		o.modalonly = false;
 		o.cfgvalue = function(section_id) {
 			var c_mac = (uci.get('device_curfew', section_id, 'mac') || '').toLowerCase();
 			var c = statusMap[c_mac];
 			if (!c)
-				return _('未生�?);
+				return _('未生效');
 			if (c.status === 'blocked')
-				return _('已阻�?);
+				return _('已阻断');
 			if (c.status === 'temp_pass')
-				return _('临时放行（剩�?%d 分钟�?).format(Math.ceil((c.remaining_seconds || 0) / 60));
+				return _('临时放行（剩余 %d 分钟）').format(Math.ceil((c.remaining_seconds || 0) / 60));
 			return _('允许');
 		};
 
@@ -219,7 +219,7 @@ return view.extend({
 			var mac = (uci.get('device_curfew', section_id, 'mac') || '').toLowerCase();
 			var c = statusMap[mac];
 			if (c && c.status === 'temp_pass')
-				return _('放行�?(修改/取消)');
+				return _('放行中 (修改/取消)');
 			return _('临时放行');
 		};
 		o.inputstyle = 'action';
@@ -228,7 +228,7 @@ return view.extend({
 		o.onclick = function(ev, section_id) {
 			var mac = (uci.get('device_curfew', section_id, 'mac') || '').toLowerCase();
 			if (!mac) {
-				ui.addNotification(null, E('p', _('该设备尚未设�?MAC 地址')), 'warning');
+				ui.addNotification(null, E('p', _('该设备尚未设置 MAC 地址')), 'warning');
 				return;
 			}
 			var devName = uci.get('device_curfew', section_id, 'name') || mac;
@@ -250,7 +250,7 @@ return view.extend({
 				'class': 'cbi-value',
 				'style': 'display: none;'
 			}, [
-				E('label', { 'class': 'cbi-value-title' }, _('自定义分�?)),
+				E('label', { 'class': 'cbi-value-title' }, _('自定义分钟')),
 				E('div', { 'class': 'cbi-value-field' }, [
 					customInput,
 					E('span', _('分钟 (范围 1 ~ 1440)'))
@@ -275,7 +275,7 @@ return view.extend({
 				E('option', { 'value': '120' }, _('2 小时 (120 分钟)')),
 				E('option', { 'value': '240' }, _('4 小时 (240 分钟)')),
 				E('option', { 'value': '480' }, _('8 小时 (480 分钟)')),
-				E('option', { 'value': 'custom' }, _('自定义时�?..'))
+				E('option', { 'value': 'custom' }, _('自定义时长...'))
 			]);
 
 			var modalContent = [
@@ -287,9 +287,9 @@ return view.extend({
 						])
 					]),
 					(isTemp ? E('div', { 'class': 'cbi-value' }, [
-						E('label', { 'class': 'cbi-value-title' }, _('当前状�?)),
+						E('label', { 'class': 'cbi-value-title' }, _('当前状态')),
 						E('div', { 'class': 'cbi-value-field', 'style': 'font-weight: bold;' }, [
-							_('正在临时放行中，剩余�?%d 分钟').format(remMins)
+							_('正在临时放行中，剩余约 %d 分钟').format(remMins)
 						])
 					]) : ''),
 					E('div', { 'class': 'cbi-value' }, [
@@ -320,7 +320,7 @@ return view.extend({
 							if (val === 'custom') {
 								mins = parseInt(customInput.value, 10);
 								if (isNaN(mins) || mins < 1 || mins > 1440) {
-									ui.addNotification(null, E('p', _('请输入有效的自定义分钟数 (1 �?1440 之间)')), 'warning');
+									ui.addNotification(null, E('p', _('请输入有效的自定义分钟数 (1 至 1440 之间)')), 'warning');
 									return;
 								}
 							} else {
@@ -342,7 +342,7 @@ return view.extend({
 
 		// --- Section 3: Schedule rules ---
 		s = m.section(form.GridSection, 'rule', _('定时规则'),
-			_('为受控设备设置断网时段。恢复时间早于断网时间时，表示跨越午夜（�?20:20 至次�?06:00）�?));
+			_('为受控设备设置断网时段。恢复时间早于断网时间时，表示跨越午夜（如 20:20 至次日 06:00）。'));
 		s.addremove = true;
 		s.anonymous = true;
 
@@ -364,7 +364,7 @@ return view.extend({
 			// Legacy reference by section name: resolve to that client's MAC
 			var legacyMac = (uci.get('device_curfew', ref, 'mac') || '').toLowerCase();
 			if (!legacyMac || !clientMacs[legacyMac])
-				o.value(ref, ref + ' ' + _('（未找到对应设备�?));
+				o.value(ref, ref + ' ' + _('（未找到对应设备）'));
 		});
 		o.cfgvalue = function(section_id) {
 			var ref = uci.get('device_curfew', section_id, 'client');
@@ -387,7 +387,7 @@ return view.extend({
 		o.default = ['1', '2', '3', '4'];
 		o.rmempty = false;
 
-		o = s.option(form.Value, 'block_time', _('开始时�?));
+		o = s.option(form.Value, 'block_time', _('开始时间'));
 		o.placeholder = '20:20';
 		o.rmempty = false;
 		o.validate = validateTime;
@@ -401,7 +401,7 @@ return view.extend({
 				return res;
 			var bt = this.section.formvalue(section_id, 'block_time');
 			if (bt && bt === value)
-				return _('结束时间不能与开始时间相�?);
+				return _('结束时间不能与开始时间相同');
 			return true;
 		};
 
@@ -416,7 +416,7 @@ return view.extend({
 			]);
 
 			sortedMacs.forEach(function(kmac) {
-				devSelect.appendChild(E('option', { 'value': kmac }, deviceLabel(kmac, _('未命�?))));
+				devSelect.appendChild(E('option', { 'value': kmac }, deviceLabel(kmac, _('未命名'))));
 			});
 
 			var addBtn = E('button', {
@@ -425,7 +425,7 @@ return view.extend({
 					ev.preventDefault();
 					var selectedMac = (devSelect.value || '').toLowerCase();
 					if (!selectedMac) {
-						ui.addNotification(null, E('p', _('请选择一个设�?)), 'warning');
+						ui.addNotification(null, E('p', _('请选择一个设备')), 'warning');
 						return;
 					}
 
@@ -453,7 +453,7 @@ return view.extend({
 					return uci.save().then(function() {
 						location.reload();
 					}).catch(function(err) {
-						ui.addNotification(null, E('p', _('添加失败�?) + (err.message || err)), 'danger');
+						ui.addNotification(null, E('p', _('添加失败：') + (err.message || err)), 'danger');
 					});
 				}
 			}, _('添加'));
@@ -461,7 +461,7 @@ return view.extend({
 			var toolbar = E('div', { 'class': 'cbi-section' }, [
 				E('h3', _('添加设备')),
 				E('div', { 'class': 'cbi-section-descr' },
-					_('从已发现的局域网设备中选择并添加到受控设备，然后在定时规则中设置时段，保存并应用后生效�?)),
+					_('从已发现的局域网设备中选择并添加到受控设备，然后在定时规则中设置时段，保存并应用后生效。')),
 				E('div', { 'class': 'cbi-value' }, [
 					E('label', { 'class': 'cbi-value-title' }, _('设备')),
 					E('div', { 'class': 'cbi-value-field' }, [ devSelect, ' ', addBtn ])
